@@ -46,8 +46,13 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
-def filter_headers(headers) -> dict:
-    return {name: value for name, value in headers.items() if name.lower() not in EXCLUDED_HEADERS}
+def filter_headers(header_pairs) -> list[tuple[str, str]]:
+    # A list of pairs (not a dict) keeps repeated headers such as Set-Cookie separate.
+    return [
+        (name, value)
+        for name, value in header_pairs
+        if name.lower() not in EXCLUDED_HEADERS
+    ]
 
 
 async def forward_request(request: Request, base_url: str, path: str) -> Response:
@@ -59,18 +64,22 @@ async def forward_request(request: Request, base_url: str, path: str) -> Respons
         upstream_response = await request.app.state.http_client.request(
             method=request.method,
             url=url,
-            headers=filter_headers(request.headers),
+            headers=filter_headers(request.headers.items()),
             content=await request.body(),
         )
     except httpx.RequestError as error:
         logger.error("Could not reach %s: %s", url, error)
         return JSONResponse(status_code=502, content={"detail": "Backend service unavailable"})
 
-    return Response(
+    response = Response(
         content=upstream_response.content,
         status_code=upstream_response.status_code,
-        headers=filter_headers(upstream_response.headers),
     )
+    # Response(headers=...) only accepts a dict, so add headers one by one.
+    # multi_items() is needed because items() on httpx headers joins repeats with commas.
+    for name, value in filter_headers(upstream_response.headers.multi_items()):
+        response.headers.append(name, value)
+    return response
 
 
 @app.api_route("/{service}", methods=ALL_METHODS)

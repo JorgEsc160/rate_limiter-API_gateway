@@ -31,6 +31,7 @@ logs an error and lets requests through without limiting them.
 | `rate_limiter.py` | Fixed-window rate limiting with Redis |
 | `config.py` | Services, limits and Redis address |
 | `mock_service.py` | Small backend service for local testing |
+| `tests/` | Automated tests |
 
 ## Setup
 
@@ -71,6 +72,15 @@ curl http://localhost:8000/users/1
 
 Send more than 10 requests within a minute to see the `429` response.
 
+## Tests
+
+The tests use a fake backend and skip rate limiting, so neither Redis nor
+the mock service needs to be running. From the project root:
+
+```powershell
+python -m unittest discover tests -v
+```
+
 ## Configuration
 
 Edit `config.py`:
@@ -85,5 +95,5 @@ Edit `config.py`:
 - Identify clients by API key instead of IP address
 - Different limits per service or per client
 - `X-RateLimit-Limit` and `X-RateLimit-Remaining` response headers
-- Automated tests
+- More automated tests (rate limiting, error handling)
 - Docker Compose setup for the gateway, Redis and services
