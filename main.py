@@ -55,8 +55,17 @@ def filter_headers(header_pairs) -> list[tuple[str, str]]:
     ]
 
 
-async def forward_request(request: Request, base_url: str, path: str) -> Response:
-    url = f"{base_url}/{path}"
+def get_upstream_path(request: Request) -> str:
+    # Use the raw path, still percent-encoded as the client sent it. The decoded
+    # path would turn %3F into "?" (a fake query string) and %2F into "/".
+    # Example: b"/users/1%3Fadmin=true" -> "1%3Fadmin=true"
+    raw_path = request.scope["raw_path"].decode("ascii")
+    parts = raw_path.split("/", 2)
+    return parts[2] if len(parts) == 3 else ""
+
+
+async def forward_request(request: Request, base_url: str) -> Response:
+    url = f"{base_url}/{get_upstream_path(request)}"
     if request.url.query:
         url += f"?{request.url.query}"
 
@@ -84,7 +93,7 @@ async def forward_request(request: Request, base_url: str, path: str) -> Respons
 
 @app.api_route("/{service}", methods=ALL_METHODS)
 @app.api_route("/{service}/{path:path}", methods=ALL_METHODS)
-async def gateway(service: str, request: Request, path: str = "") -> Response:
+async def gateway(service: str, request: Request) -> Response:
     base_url = config.SERVICES.get(service)
     if base_url is None:
         return JSONResponse(status_code=404, content={"detail": f"Unknown service '{service}'"})
@@ -105,4 +114,4 @@ async def gateway(service: str, request: Request, path: str = "") -> Response:
             headers={"Retry-After": str(retry_after)},
         )
 
-    return await forward_request(request, base_url, path)
+    return await forward_request(request, base_url)
