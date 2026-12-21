@@ -20,8 +20,9 @@ client ──► gateway (:8000) ──► backend service (e.g. :8001)
    and returns the service's response.
 
 Rate limiting uses a **fixed window**: each client gets `RATE_LIMIT_REQUESTS`
-requests per `RATE_LIMIT_WINDOW_SECONDS`. If Redis is unavailable, the gateway
-logs an error and lets requests through without limiting them.
+requests per `RATE_LIMIT_WINDOW_SECONDS`. If Redis is unavailable, or does not
+answer within `REDIS_TIMEOUT_SECONDS`, the gateway logs an error and lets
+requests through without limiting them.
 
 ## Project structure
 
@@ -88,6 +89,8 @@ Edit `config.py`:
 - `SERVICES`: maps a path prefix to a backend URL. Add entries to route more services.
 - `RATE_LIMIT_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS`: the limit per client.
 - `REDIS_URL`: where Redis is running.
+- `REDIS_TIMEOUT_SECONDS`: how long to wait for Redis before skipping rate limiting.
+- `UPSTREAM_TIMEOUT_SECONDS`: how long to wait for a backend service before answering `502`.
 
 ## Possible next steps
 
