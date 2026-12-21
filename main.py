@@ -31,7 +31,12 @@ ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Create shared clients once, so connections are reused between requests.
-    app.state.redis = redis.from_url(config.REDIS_URL)
+    # Without timeouts, a Redis that hangs would block every request.
+    app.state.redis = redis.from_url(
+        config.REDIS_URL,
+        socket_connect_timeout=config.REDIS_TIMEOUT_SECONDS,
+        socket_timeout=config.REDIS_TIMEOUT_SECONDS,
+    )
     app.state.http_client = httpx.AsyncClient(timeout=config.UPSTREAM_TIMEOUT_SECONDS)
     yield
     await app.state.http_client.aclose()

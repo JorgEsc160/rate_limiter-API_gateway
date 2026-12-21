@@ -2,6 +2,10 @@
 
 REDIS_URL = "redis://localhost:6379/0"
 
+# Seconds to wait for Redis to connect or answer. If it takes longer,
+# Redis is treated as unavailable and the request is not rate limited.
+REDIS_TIMEOUT_SECONDS = 0.5
+
 # Each client may send this many requests per window.
 RATE_LIMIT_REQUESTS = 10
 RATE_LIMIT_WINDOW_SECONDS = 60
