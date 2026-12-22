@@ -92,6 +92,29 @@ Edit `config.py`:
 - `REDIS_TIMEOUT_SECONDS`: how long to wait for Redis before skipping rate limiting.
 - `UPSTREAM_TIMEOUT_SECONDS`: how long to wait for a backend service before answering `502`.
 
+## Running behind a proxy
+
+Clients are rate limited by IP address. Behind a reverse proxy or load
+balancer, every request arrives from the proxy's IP, so all users would
+share one limit unless the gateway reads the real client IP from the
+`X-Forwarded-For` header.
+
+uvicorn does this, but only for proxies it trusts. By default it trusts
+`127.0.0.1` and `::1`, so a proxy on the same machine already works.
+For a proxy on another host or network, set `FORWARDED_ALLOW_IPS` to its
+IP address or network range:
+
+```powershell
+$env:FORWARDED_ALLOW_IPS = "10.0.0.5"
+uvicorn main:app --port 8000
+```
+
+- Only list your own proxies. Do not use `*` unless the gateway can only be
+  reached through the proxy, or any client can fake its IP with the header.
+- The proxy must append the client IP to `X-Forwarded-For` instead of passing
+  the client's value through unchanged. In nginx:
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
+
 ## Possible next steps
 
 - Sliding window or token bucket algorithm (fixed windows allow bursts at window edges)
