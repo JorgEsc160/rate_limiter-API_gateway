@@ -11,18 +11,15 @@ async def check_rate_limit(redis_client: redis.Redis, client_id: str) -> int | N
     """
     key = f"rate_limit:{client_id}"
 
-    # INCR creates the key at 1 if it does not exist yet.
-    # Both commands run together, so the count and TTL are consistent.
+    # The first request of a window creates the key together with its expiry
+    # (SET with NX does nothing if the key exists). INCR keeps that expiry.
+    # The transaction runs all three commands or none, so a key can never
+    # be left without an expiry.
     async with redis_client.pipeline(transaction=True) as pipe:
+        pipe.set(key, 0, ex=config.RATE_LIMIT_WINDOW_SECONDS, nx=True)
         pipe.incr(key)
         pipe.ttl(key)
-        request_count, seconds_left = await pipe.execute()
-
-    # A TTL of -1 means the key has no expiry: this is the first request
-    # of a new window, so start the window now.
-    if seconds_left == -1:
-        await redis_client.expire(key, config.RATE_LIMIT_WINDOW_SECONDS)
-        seconds_left = config.RATE_LIMIT_WINDOW_SECONDS
+        _, request_count, seconds_left = await pipe.execute()
 
     if request_count > config.RATE_LIMIT_REQUESTS:
         return max(seconds_left, 1)

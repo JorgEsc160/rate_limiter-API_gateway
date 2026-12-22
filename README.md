@@ -75,8 +75,9 @@ Send more than 10 requests within a minute to see the `429` response.
 
 ## Tests
 
-The tests use a fake backend and skip rate limiting, so neither Redis nor
-the mock service needs to be running. From the project root:
+The gateway tests use a fake backend, and the rate limiter tests use an
+in-memory Redis (`fakeredis`), so neither Redis nor the mock service needs
+to be running. From the project root:
 
 ```powershell
 python -m unittest discover tests -v
@@ -121,5 +122,5 @@ uvicorn main:app --port 8000
 - Identify clients by API key instead of IP address
 - Different limits per service or per client
 - `X-RateLimit-Limit` and `X-RateLimit-Remaining` response headers
-- More automated tests (rate limiting, error handling)
+- More automated tests (error handling)
 - Docker Compose setup for the gateway, Redis and services
